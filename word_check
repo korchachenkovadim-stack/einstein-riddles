@@ -1,1 +1,32 @@
 
+"""Перевірка, чи слово справді є в словнику своєї мови.
+
+pip install pymorphy3 pymorphy3-dicts-uk pyspellchecker
+"""
+import unicodedata
+
+import pymorphy3
+from spellchecker import SpellChecker
+
+_uk = pymorphy3.MorphAnalyzer(lang="uk")
+_spell = {lang: SpellChecker(language=lang.lower()) for lang in ("EN", "DE", "ES")}
+
+
+def _plain(word):
+    """Без наголосів, але ñ лишається ñ."""
+    s = unicodedata.normalize("NFD", word)
+    return "".join(c for i, c in enumerate(s)
+                   if not unicodedata.combining(c) or (c == "\u0303" and s[i - 1] == "n"))
+
+
+# в іспанській загадки часто без наголосів, тому порівнюємо без них
+_es_plain = {_plain(w) for w in _spell["ES"].word_frequency.dictionary}
+
+
+def is_real(lang, word):
+    w = str(word).strip().lower()
+    if lang == "UA":
+        return _uk.word_is_known(w)
+    if lang == "ES":
+        return _plain(w) in _es_plain
+    return lang in _spell and w in _spell[lang]
