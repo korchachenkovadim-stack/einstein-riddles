@@ -17,6 +17,8 @@ import unicodedata
 
 from google import genai
 
+from word_check import is_real
+
 LANGS = ["UA", "EN", "DE", "ES"]
 MODEL = os.environ.get("GEMINI_MODEL", "gemini-3.8-flash")
 OUT = sys.argv[1] if len(sys.argv) > 1 else "riddles.json"
@@ -157,6 +159,9 @@ def main():
         data = []
     if not isinstance(data, list):
         data = []
+    before_clean = len(data)   # биті слова зі старих запусків прибираємо теж
+    data = [d for d in data if isinstance(d, dict) and is_real(str(d.get("lang", "UA")).upper(), d.get("word", ""))]
+    print(f"Прибрано слів не зі словника: {before_clean - len(data)}")
     have = {(str(d.get("lang", "UA")).upper(), norm(d.get("word", ""))) for d in data if isinstance(d, dict)}
     client = genai.Client(api_key=key)
     added = 0
@@ -183,7 +188,7 @@ def main():
                 if not (isinstance(x, dict) and isinstance(x.get("word"), str) and isinstance(x.get("riddle"), str)):
                     continue
                 k = (lang, norm(x["word"]))
-                if k in have or not acceptable(x["word"], x["riddle"]):
+                if k in have or not acceptable(x["word"], x["riddle"]) or not is_real(lang, x["word"]):
                     continue
                 have.add(k)
                 data.append({"word": x["word"].strip().upper(), "riddle": x["riddle"].strip(), "lang": lang})
