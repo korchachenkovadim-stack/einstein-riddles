@@ -25,7 +25,7 @@ jobs:
         with:
           python-version: "3.12"
 
-      - run: pip install google-genai
+      - run: pip install google-genai pymorphy3 pymorphy3-dicts-uk pyspellchecker
 
       - name: Generate riddles
         env:
